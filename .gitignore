@@ -1,0 +1,17 @@
+# Fichiers Java compilés
+*.class
+
+# Dossiers des IDE
+.vscode/
+.idea/
+*.iml
+
+# Fichiers système
+.DS_Store
+
+# Fichiers de base de données
+*.db
+*.trace.db
+
+# Node.js (si utilisé)
+node_modules/
