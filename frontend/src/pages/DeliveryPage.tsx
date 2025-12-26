@@ -19,6 +19,8 @@ interface Delivery {
 }
 
 const DeliveryPage: React.FC = () => {
+  const SERVICE_FEE = 5;
+  const DELIVERY_FEE = 10;
   const { token } = useAppSelector(state => state.auth);
   const { deliveries: realtimeDeliveries } = useAppSelector(state => state.realtime);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
@@ -91,7 +93,8 @@ const DeliveryPage: React.FC = () => {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
-        websocketService.emitDeliveryLocation({ latitude, longitude });
+        const driverId = deliveries[0]?.id ?? 0;
+        websocketService.emitDeliveryLocation({ driverId, latitude, longitude });
         enqueueSnackbar('Position envoyée !', { variant: 'success' });
       },
       () => {
@@ -132,7 +135,9 @@ const DeliveryPage: React.FC = () => {
                   <TableRow hover sx={{ '&:hover': { backgroundColor: 'action.hover' } }}>
                 <TableCell>{delivery.order?.user?.nom}</TableCell>
                 <TableCell>{delivery.order?.user?.adresse}</TableCell>
-                <TableCell>{delivery.order?.prixTotal.toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}</TableCell>
+                <TableCell>
+                  {((delivery.order?.prixTotal || 0) + SERVICE_FEE + DELIVERY_FEE).toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}
+                </TableCell>
                 <TableCell>
                   <Chip label={delivery.statut} color={getStatusColor(delivery.statut) as any} />
                 </TableCell>

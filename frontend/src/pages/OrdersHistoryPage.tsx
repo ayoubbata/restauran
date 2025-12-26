@@ -71,7 +71,8 @@ const OrdersHistoryPage: React.FC = () => {
   const fetchOrders = async () => {
     if (!token) return;
     try {
-      const response = await axios.get('http://localhost:8082/api/orders', {
+      // Admin: utiliser l'endpoint global de l'historique
+      const response = await axios.get('http://localhost:8082/api/orders/history', {
         headers: { Authorization: `Bearer ${token}` },
       });
       setOrders(response.data);
@@ -84,26 +85,35 @@ const OrdersHistoryPage: React.FC = () => {
     }
   };
 
+  const SERVICE_FEE = 5;
+  const DELIVERY_FEE = 10;
+
   const calculateStats = (ordersData: Order[]) => {
+    // Compter uniquement les commandes finalisées pour le CA
+    const isRevenueOrder = (o: Order) => ['PRETE','TERMINEE','LIVREE','EN_LIVRAISON'].includes(o.statut || '');
+    const revenueOrders = ordersData.filter(isRevenueOrder);
     const totalOrders = ordersData.length;
-    const totalRevenue = ordersData.reduce((sum, order) => sum + order.prixTotal, 0);
-    const averageOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
-    
+    const totalRevenue = revenueOrders.reduce((sum, order) => sum + (order.prixTotal || 0) + SERVICE_FEE + DELIVERY_FEE, 0);
+    const averageOrderValue = revenueOrders.length > 0 ? totalRevenue / revenueOrders.length : 0;
+
     const ordersByStatus = ordersData.reduce((acc, order) => {
-      acc[order.statut] = (acc[order.statut] || 0) + 1;
+      const key = order.statut || 'INCONNU';
+      acc[key] = (acc[key] || 0) + 1;
       return acc;
     }, {} as Record<string, number>);
 
-    setStats({
-      totalOrders,
-      totalRevenue,
-      averageOrderValue,
-      ordersByStatus
-    });
+    setStats({ totalOrders, totalRevenue, averageOrderValue, ordersByStatus });
   };
 
   useEffect(() => {
     fetchOrders();
+    const onDelivered = (e: any) => {
+      const id = e?.detail?.orderId;
+      if (!id) return;
+      setOrders(prev => prev.map(o => o.id === id ? { ...o, statut: 'LIVREE' } : o));
+    };
+    window.addEventListener('order-delivered', onDelivered as any);
+    return () => window.removeEventListener('order-delivered', onDelivered as any);
   }, [token]);
 
   useEffect(() => {
@@ -257,8 +267,10 @@ const OrdersHistoryPage: React.FC = () => {
                     <Typography variant="h4" color="warning.main">
                       {orders.filter(order => {
                         const today = new Date();
-                        const orderDate = new Date(order.createdAt);
-                        return orderDate.toDateString() === today.toDateString();
+                        const d = new Date(order.createdAt);
+                        // Comparaison stricte AAAA-MM-JJ
+                        const toKey = (x: Date) => `${x.getFullYear()}-${x.getMonth()+1}-${x.getDate()}`;
+                        return toKey(d) === toKey(today);
                       }).length}
                     </Typography>
                   </CardContent>
@@ -268,93 +280,7 @@ const OrdersHistoryPage: React.FC = () => {
           </Slide>
         )}
 
-        {/* Filtres */}
-        <Slide direction="up" in={true} timeout={400}>
-          <Paper elevation={3} sx={{ p: 3, mb: 3, borderRadius: 2 }}>
-            <Typography variant="h6" mb={2}>🔍 Filtres</Typography>
-            <Grid container spacing={2} alignItems="center">
-              <Grid item xs={12} sm={6} md={3}>
-                <TextField
-                  fullWidth
-                  label="Recherche (client, email, plat)"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  size="small"
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={2}>
-                <FormControl fullWidth size="small">
-                  <InputLabel>Statut</InputLabel>
-                  <Select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    label="Statut"
-                  >
-                    <MenuItem value="">Tous</MenuItem>
-                    <MenuItem value="EN_ATTENTE">En attente</MenuItem>
-                    <MenuItem value="EN_PREPARATION">En préparation</MenuItem>
-                    <MenuItem value="PRETE">Prête</MenuItem>
-                    <MenuItem value="TERMINEE">Terminée</MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-              <Grid item xs={12} sm={6} md={2}>
-                <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={fr}>
-                  <DatePicker
-                    label="Date de début"
-                    value={dateFrom}
-                    onChange={setDateFrom}
-                    slotProps={{ textField: { size: 'small', fullWidth: true } }}
-                  />
-                </LocalizationProvider>
-              </Grid>
-              <Grid item xs={12} sm={6} md={2}>
-                <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={fr}>
-                  <DatePicker
-                    label="Date de fin"
-                    value={dateTo}
-                    onChange={setDateTo}
-                    slotProps={{ textField: { size: 'small', fullWidth: true } }}
-                  />
-                </LocalizationProvider>
-              </Grid>
-              <Grid item xs={12} sm={6} md={2}>
-                <FormControl fullWidth size="small">
-                  <InputLabel>Trier par</InputLabel>
-                  <Select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    label="Trier par"
-                  >
-                    <MenuItem value="createdAt">Date</MenuItem>
-                    <MenuItem value="prixTotal">Prix</MenuItem>
-                    <MenuItem value="user">Client</MenuItem>
-                    <MenuItem value="statut">Statut</MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-              <Grid item xs={12} sm={6} md={1}>
-                <Button
-                  variant="outlined"
-                  onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-                  size="small"
-                  fullWidth
-                >
-                  {sortOrder === 'asc' ? '↑' : '↓'}
-                </Button>
-              </Grid>
-              <Grid item xs={12}>
-                <Button
-                  variant="contained"
-                  onClick={clearFilters}
-                  sx={{ borderRadius: 2, textTransform: 'none' }}
-                >
-                  🗑️ Effacer les filtres
-                </Button>
-              </Grid>
-            </Grid>
-          </Paper>
-        </Slide>
+        {/* Filtres supprimés à la demande */}
 
         {/* Liste des commandes */}
         <Grid container spacing={3}>

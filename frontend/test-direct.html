@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Direct Synchronisation</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .test-section { margin: 20px 0; padding: 15px; border: 2px solid #007bff; border-radius: 5px; }
+        .success { border-color: #28a745; background: #d4edda; }
+        .error { border-color: #dc3545; background: #f8d7da; }
+        button { padding: 12px 20px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #0056b3; }
+        .log { background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 10px 0; font-family: monospace; font-size: 14px; max-height: 300px; overflow-y: auto; }
+        .menu-item { background: #e9ecef; padding: 10px; margin: 5px 0; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Test Direct de Synchronisation</h1>
+        
+        <div class="test-section">
+            <h3>1. État actuel du localStorage</h3>
+            <button onclick="checkLocalStorage()">Vérifier localStorage</button>
+            <div id="localStorage-status" class="log"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>2. Ajouter un menu de test</h3>
+            <button onclick="addTestMenu()">Ajouter menu de test</button>
+            <div id="add-result" class="log"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>3. Simuler le chargement de MenuPage</h3>
+            <button onclick="simulateMenuPage()">Simuler MenuPage</button>
+            <div id="simulation-result" class="log"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>4. Menu final généré</h3>
+            <div id="final-menu" class="log"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>5. Actions</h3>
+            <button onclick="clearData()" style="background: #dc3545;">Nettoyer localStorage</button>
+            <button onclick="openReactApp()" style="background: #28a745;">Ouvrir l'app React</button>
+        </div>
+        
+        <div class="test-section">
+            <h3>6. Instructions</h3>
+            <ol>
+                <li>Cliquez sur "Vérifier localStorage" pour voir l'état actuel</li>
+                <li>Cliquez sur "Ajouter menu de test" pour ajouter un menu</li>
+                <li>Cliquez sur "Simuler MenuPage" pour tester la logique</li>
+                <li>Cliquez sur "Ouvrir l'app React" pour aller dans votre application</li>
+                <li>Allez dans la page "Menu" et vérifiez si le menu apparaît</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        function log(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'success' ? 'success' : type === 'error' ? 'error' : '';
+            element.innerHTML += `<div class="${className}">${timestamp}: ${message}</div>`;
+            element.scrollTop = element.scrollHeight;
+        }
+
+        function checkLocalStorage() {
+            const element = document.getElementById('localStorage-status');
+            element.innerHTML = '';
+            
+            const data = localStorage.getItem('menuModifications');
+            if (data) {
+                const parsed = JSON.parse(data);
+                log('localStorage-status', '✅ Données trouvées dans localStorage:', 'success');
+                log('localStorage-status', `📊 Nombre d'éléments: ${Object.keys(parsed).length}`);
+                log('localStorage-status', JSON.stringify(parsed, null, 2));
+            } else {
+                log('localStorage-status', '❌ Aucune donnée dans localStorage', 'error');
+            }
+        }
+
+        function addTestMenu() {
+            const element = document.getElementById('add-result');
+            element.innerHTML = '';
+            
+            const testMenu = {
+                id: Date.now(),
+                nom: 'Test Direct Tacos',
+                description: 'Tacos de test direct',
+                type: 'Tacos',
+                image: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABmX/9k=',
+                categories: [
+                    { nom: 'L', prix: 35 },
+                    { nom: 'XL', prix: 50 }
+                ],
+                supplements: [
+                    { nom: 'Fromage en plus', prix: 5, image: '/images/fromage.jpg' },
+                    { nom: 'Frites en plus', prix: 9, image: '/images/frites.jpg' }
+                ],
+                disponible: true,
+                source: 'static'
+            };
+
+            const savedModifications = localStorage.getItem('menuModifications') || '{}';
+            const modifications = JSON.parse(savedModifications);
+            modifications[testMenu.id] = testMenu;
+            localStorage.setItem('menuModifications', JSON.stringify(modifications));
+
+            log('add-result', '✅ Menu de test ajouté:', 'success');
+            log('add-result', JSON.stringify(testMenu, null, 2));
+            log('add-result', `💾 Total des menus: ${Object.keys(modifications).length}`);
+        }
+
+        function simulateMenuPage() {
+            const element = document.getElementById('simulation-result');
+            element.innerHTML = '';
+            
+            log('simulation-result', '🔄 Simulation du chargement de MenuPage...');
+            
+            // Simuler les données API (vides)
+            const apiMenu = [];
+            log('simulation-result', '📋 Menu API (vide):', 'info');
+            
+            // Récupérer les modifications
+            const savedModifications = localStorage.getItem('menuModifications');
+            let modifiedMenu = apiMenu;
+            
+            if (savedModifications) {
+                try {
+                    const modifications = JSON.parse(savedModifications);
+                    log('simulation-result', `📝 Modifications trouvées: ${Object.keys(modifications).length} éléments`);
+                    
+                    // Traiter chaque modification
+                    Object.values(modifications).forEach((modification, index) => {
+                        log('simulation-result', `🔍 Élément ${index + 1}: ${modification.nom}`);
+                        
+                        if (modification && !modification.deleted && modification.source === 'static') {
+                            log('simulation-result', `✅ Élément valide: ${modification.nom} (type: ${modification.type})`, 'success');
+                            
+                            // Chercher ou créer la catégorie
+                            let categoryName = modification.type;
+                            if (categoryName === '__NEW__') {
+                                categoryName = 'Autre';
+                            }
+                            
+                            let targetCategory = modifiedMenu.find((cat) => 
+                                cat.nom.toLowerCase() === categoryName.toLowerCase()
+                            );
+                            
+                            if (!targetCategory) {
+                                targetCategory = {
+                                    id: Date.now() + Math.random(),
+                                    nom: categoryName,
+                                    menuItems: []
+                                };
+                                modifiedMenu.push(targetCategory);
+                                log('simulation-result', `📁 Nouvelle catégorie créée: ${categoryName}`, 'success');
+                            } else {
+                                log('simulation-result', `📁 Catégorie existante trouvée: ${categoryName}`);
+                            }
+                            
+                            // Créer le menu item
+                            const newMenuItem = {
+                                id: modification.id,
+                                nom: modification.nom,
+                                description: modification.description,
+                                prix: modification.categories?.[0]?.prix || 0,
+                                imageUrl: modification.image,
+                                disponible: modification.disponible,
+                                category: { id: targetCategory.id, nom: targetCategory.nom }
+                            };
+                            
+                            targetCategory.menuItems.push(newMenuItem);
+                            log('simulation-result', `✅ Menu ajouté: ${newMenuItem.nom} dans ${targetCategory.nom}`, 'success');
+                        } else {
+                            log('simulation-result', `❌ Élément ignoré: ${modification.nom}`, 'error');
+                        }
+                    });
+                    
+                    // Afficher le menu final
+                    displayFinalMenu(modifiedMenu);
+                    
+                } catch (error) {
+                    log('simulation-result', `❌ Erreur: ${error.message}`, 'error');
+                }
+            } else {
+                log('simulation-result', '❌ Aucune modification trouvée', 'error');
+            }
+        }
+
+        function displayFinalMenu(menu) {
+            const element = document.getElementById('final-menu');
+            element.innerHTML = '';
+            
+            log('final-menu', '🎯 Menu final généré:', 'success');
+            
+            if (menu.length === 0) {
+                log('final-menu', '❌ Aucune catégorie trouvée', 'error');
+                return;
+            }
+            
+            menu.forEach(category => {
+                log('final-menu', `📂 Catégorie: ${category.nom} (${category.menuItems.length} éléments)`);
+                category.menuItems.forEach(item => {
+                    log('final-menu', `  - ${item.nom}: ${item.prix} dh`);
+                });
+            });
+        }
+
+        function clearData() {
+            localStorage.removeItem('menuModifications');
+            log('localStorage-status', '🧹 localStorage nettoyé', 'success');
+            document.getElementById('add-result').innerHTML = '';
+            document.getElementById('simulation-result').innerHTML = '';
+            document.getElementById('final-menu').innerHTML = '';
+        }
+
+        function openReactApp() {
+            window.open('http://localhost:3000', '_blank');
+        }
+
+        // Vérifier localStorage au chargement
+        window.onload = function() {
+            checkLocalStorage();
+        };
+    </script>
+</body>
+</html> 

@@ -2,6 +2,7 @@ import React, { ReactElement } from 'react';
 import { Box, Typography, Stepper, Step, StepLabel, Paper, Alert, CircularProgress, Chip, Button, Snackbar, Alert as MuiAlert } from '@mui/material';
 import DeliveryMap from '../components/DeliveryMap';
 import RealtimeNotification from '../components/RealtimeNotification';
+import { websocketService } from '../services/websocketService';
 import { useParams } from 'react-router-dom';
 import { useAppSelector } from '../store/hooks';
 import { useWebSocket } from '../hooks/useWebSocket';
@@ -52,6 +53,26 @@ const OrderTrackingPage: React.FC = () => {
       }
     };
     fetchOrder();
+    // Mettre à jour automatiquement quand la livraison est marquée localement
+    const onDelivered = (e: any) => {
+      const id = e?.detail?.orderId;
+      if (id && String(id) === String(orderId)) {
+        setOrder((prev: any) => prev ? { ...prev, statut: 'LIVREE' } : prev);
+      }
+    };
+    window.addEventListener('order-delivered', onDelivered as any);
+    // Abonnement WebSocket pour recevoir le changement de statut depuis le backend
+    const unsub1 = websocketService.subscribe('order-status-change', (o: any) => {
+      if (String(o?.id) === String(orderId)) setOrder(o);
+    });
+    const unsub2 = websocketService.subscribe('order-update', (o: any) => {
+      if (String(o?.id) === String(orderId)) setOrder(o);
+    });
+    return () => {
+      window.removeEventListener('order-delivered', onDelivered as any);
+      unsub1?.();
+      unsub2?.();
+    };
   }, [orderId, token]);
 
   // Démarrer automatiquement la livraison si la commande est en livraison
@@ -60,6 +81,13 @@ const OrderTrackingPage: React.FC = () => {
       startDelivery(order);
     }
   }, [order, deliveryState.isActive, startDelivery]);
+
+  // Si la livraison est marquée livrée dans le contexte, refléter immédiatement dans le statut affiché
+  React.useEffect(() => {
+    if (deliveryState.status === 'LIVREE') {
+      setOrder((prev: any) => (prev ? { ...prev, statut: 'LIVREE' } : prev));
+    }
+  }, [deliveryState.status]);
 
   const userRole = useAppSelector(state => state.auth.user?.role);
   // Typage explicite pour les statuts
@@ -128,7 +156,7 @@ const OrderTrackingPage: React.FC = () => {
             Votre commande est en attente de validation par l'administrateur.
           </Alert>
         )}
-        <Stepper activeStep={order.statut === 'EN_ATTENTE' ? -1 : statusToStep(order.statut)} alternativeLabel>
+        <Stepper activeStep={order.statut === 'EN_ATTENTE' ? -1 : statusToStep(order.statut)} alternativeLabel key={order.statut}>
           {steps.map((label, idx) => (
             <Step key={label} completed={order.statut !== 'EN_ATTENTE' && statusToStep(order.statut) > idx} active={order.statut !== 'EN_ATTENTE' && statusToStep(order.statut) === idx}>
               <StepLabel>{label}</StepLabel>

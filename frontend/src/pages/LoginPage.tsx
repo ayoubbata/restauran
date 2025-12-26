@@ -100,7 +100,7 @@ const LoginPage = () => {
           left: 0,
           width: '100vw',
           height: '100vh',
-          backgroundImage: "url('/images/restaurant.jpg')",
+          backgroundImage: `url(${process.env.PUBLIC_URL || ''}/images/restaurant.jpg)`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           filter: 'blur(8px) brightness(0.7)',

@@ -90,7 +90,6 @@ public class OrderController {
             order.setScheduledTime(LocalDateTime.parse(request.getDeliveryTime()));
         }
         List<OrderItem> orderItems = new ArrayList<>();
-        double total = 0.0;
         for (OrderItemDto itemDto : request.getItems()) {
             MenuItem menuItem = menuItemRepository.findById(itemDto.getMenuItemId()).orElseThrow();
             OrderItem orderItem = new OrderItem();
@@ -99,10 +98,10 @@ public class OrderController {
             orderItem.setQuantite(itemDto.getQuantity());
             orderItem.setOptionsJson(itemDto.getSpecialInstructions());
             orderItems.add(orderItem);
-            total += menuItem.getPrix() * itemDto.getQuantity();
         }
         order.setItems(orderItems);
-        order.setPrixTotal(total);
+        // Utiliser le prix total calculé côté frontend (qui inclut les suppléments)
+        order.setPrixTotal(request.getPrixTotal() != null ? request.getPrixTotal() : 0.0);
         orderRepository.save(order);
         webSocketService.notifyNewOrder(order);
         webSocketService.notifyOrderUpdate(order);

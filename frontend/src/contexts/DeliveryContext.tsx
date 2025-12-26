@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { websocketService } from '../services/websocketService';
 
 interface DeliveryState {
   isActive: boolean;
@@ -79,6 +80,11 @@ export const DeliveryProvider: React.FC<DeliveryProviderProps> = ({ children }) 
       showGlobalMap: true
     });
 
+    // Émettre la position initiale au dashboard (utilise orderId comme identifiant)
+    try {
+      websocketService.emitDeliveryLocation({ driverId: order.id, latitude: motoStartPos.lat, longitude: motoStartPos.lng });
+    } catch {}
+
     // Démarrer l'animation automatique
     const interval = setInterval(() => {
       setDeliveryState(prevState => {
@@ -100,6 +106,10 @@ export const DeliveryProvider: React.FC<DeliveryProviderProps> = ({ children }) 
           // Mettre à jour le statut à LIVREE
           updateOrderStatusToDelivered(prevState.orderId!);
           
+          // Émettre position finale
+          try {
+            websocketService.emitDeliveryLocation({ driverId: prevState.orderId!, latitude: prevState.clientPosition.lat, longitude: prevState.clientPosition.lng });
+          } catch {}
           return {
             ...prevState,
             motoPosition: prevState.clientPosition,
@@ -107,6 +117,10 @@ export const DeliveryProvider: React.FC<DeliveryProviderProps> = ({ children }) 
           };
         }
 
+        // Émettre la nouvelle position
+        try {
+          websocketService.emitDeliveryLocation({ driverId: prevState.orderId!, latitude: newLat, longitude: newLng });
+        } catch {}
         return {
           ...prevState,
           motoPosition: { lat: newLat, lng: newLng }
@@ -120,7 +134,13 @@ export const DeliveryProvider: React.FC<DeliveryProviderProps> = ({ children }) 
   const updateOrderStatusToDelivered = async (orderId: number) => {
     try {
       const token = localStorage.getItem('token');
+      const userStr = localStorage.getItem('user');
+      const role = userStr ? (JSON.parse(userStr)?.role as string | undefined) : undefined;
       if (!token) return;
+      // Ne pas tenter de marquer LIVREE côté client: seulement LIVREUR/ADMIN
+      if (role !== 'LIVREUR' && role !== 'ADMIN') {
+        return;
+      }
 
       const res = await fetch(`http://localhost:8082/api/orders/${orderId}/status`, {
         method: 'PATCH',
@@ -133,6 +153,8 @@ export const DeliveryProvider: React.FC<DeliveryProviderProps> = ({ children }) 
 
       if (res.ok) {
         console.log('Statut mis à jour à LIVREE avec succès');
+        // Broadcast local pour mettre à jour toute l'app immédiatement
+        try { window.dispatchEvent(new CustomEvent('order-delivered', { detail: { orderId } })); } catch {}
       }
     } catch (error) {
       console.error('Erreur lors de la mise à jour du statut:', error);

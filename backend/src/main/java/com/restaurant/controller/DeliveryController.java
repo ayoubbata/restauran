@@ -13,6 +13,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 @RestController
@@ -71,5 +74,32 @@ public class DeliveryController {
         String cleanStatut = statut.replaceAll("\"", "");
         Delivery delivery = deliveryService.updateDeliveryStatus(id, cleanStatut);
         return ResponseEntity.ok(delivery);
+    }
+
+    @GetMapping("/active-drivers")
+    @PreAuthorize("hasAnyRole('ADMIN')")
+    public ResponseEntity<List<User>> getActiveDrivers() {
+        List<User> activeDrivers = userRepository.findAll().stream()
+            .filter(user -> "LIVREUR".equals(user.getRole()))
+            .collect(java.util.stream.Collectors.toList());
+        return ResponseEntity.ok(activeDrivers);
+    }
+
+    @GetMapping("/driver-locations")
+    @PreAuthorize("hasAnyRole('ADMIN')")
+    public ResponseEntity<List<Map<String, Object>>> getDriverLocations() {
+        // Récupérer les positions depuis le contrôleur WebSocket
+        java.util.concurrent.ConcurrentHashMap<Long, double[]> locations = 
+            com.restaurant.controller.DeliveryWebSocketController.getAllDriverLocations();
+        
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Map.Entry<Long, double[]> entry : locations.entrySet()) {
+            Map<String, Object> location = new HashMap<>();
+            location.put("driverId", entry.getKey());
+            location.put("latitude", entry.getValue()[0]);
+            location.put("longitude", entry.getValue()[1]);
+            result.add(location);
+        }
+        return ResponseEntity.ok(result);
     }
 } 

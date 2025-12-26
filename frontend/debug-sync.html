@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Synchronisation Menus</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; border-radius: 5px; }
+        button { padding: 10px 15px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .log { background: #f8f9fa; padding: 10px; border-radius: 3px; margin: 10px 0; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test de Synchronisation des Menus</h1>
+    
+    <div class="test-section">
+        <h3>1. Vérifier les données actuelles</h3>
+        <button onclick="checkCurrentData()">Vérifier localStorage</button>
+        <div id="current-data" class="log"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>2. Ajouter un menu de test</h3>
+        <button onclick="addTestMenu()">Ajouter menu de test</button>
+        <div id="add-result" class="log"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>3. Nettoyer les données</h3>
+        <button onclick="clearTestData()">Nettoyer localStorage</button>
+        <div id="clear-result" class="log"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>4. Instructions</h3>
+        <ol>
+            <li>Cliquez sur "Vérifier localStorage" pour voir les données actuelles</li>
+            <li>Cliquez sur "Ajouter menu de test" pour ajouter un menu de test</li>
+            <li>Allez dans votre application React et rechargez la page "Menu"</li>
+            <li>Vérifiez si le menu "Test Tacos Poulet" apparaît</li>
+            <li>Utilisez "Nettoyer localStorage" pour supprimer les données de test</li>
+        </ol>
+    </div>
+
+    <script>
+        function log(elementId, message) {
+            const element = document.getElementById(elementId);
+            element.innerHTML += new Date().toLocaleTimeString() + ': ' + message + '<br>';
+        }
+
+        function checkCurrentData() {
+            const data = localStorage.getItem('menuModifications');
+            if (data) {
+                const parsed = JSON.parse(data);
+                log('current-data', '✅ Données trouvées dans localStorage:');
+                log('current-data', JSON.stringify(parsed, null, 2));
+            } else {
+                log('current-data', '❌ Aucune donnée dans localStorage');
+            }
+        }
+
+        function addTestMenu() {
+            const testMenu = {
+                id: Date.now(),
+                nom: 'Test Tacos Poulet',
+                description: 'Tacos de test pour vérifier la synchronisation',
+                type: 'Tacos',
+                image: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABmX/9k=',
+                categories: [
+                    { nom: 'L', prix: 30 },
+                    { nom: 'XL', prix: 45 }
+                ],
+                supplements: [
+                    { nom: 'Fromage en plus', prix: 5, image: '/images/fromage.jpg' },
+                    { nom: 'Frites en plus', prix: 9, image: '/images/frites.jpg' }
+                ],
+                disponible: true,
+                source: 'static'
+            };
+
+            const savedModifications = localStorage.getItem('menuModifications') || '{}';
+            const modifications = JSON.parse(savedModifications);
+            modifications[testMenu.id] = testMenu;
+            localStorage.setItem('menuModifications', JSON.stringify(modifications));
+
+            log('add-result', '✅ Menu de test ajouté:');
+            log('add-result', JSON.stringify(testMenu, null, 2));
+            log('add-result', '💾 Total des menus dans localStorage: ' + Object.keys(modifications).length);
+        }
+
+        function clearTestData() {
+            localStorage.removeItem('menuModifications');
+            log('clear-result', '🧹 localStorage nettoyé');
+        }
+
+        // Vérifier les données au chargement
+        window.onload = function() {
+            checkCurrentData();
+        };
+    </script>
+</body>
+</html> 

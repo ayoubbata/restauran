@@ -7,6 +7,12 @@ export const fetchMenu = async () => {
   return res.data;
 };
 
+// Items (plats) – lecture simple des éléments du menu
+export const fetchMenuItems = async () => {
+  const res = await axios.get(`${API_URL}/items`);
+  return res.data;
+};
+
 // Catégories
 export const createCategory = async (data: { nom: string }, token?: string) => {
   const headers = token ? { Authorization: `Bearer ${token}` } : {};

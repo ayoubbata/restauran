@@ -17,7 +17,7 @@ if [ ! -f "backend/data/restaurant_db.mv.db" ]; then
     echo "Initialisation de la base de données..."
     cd backend && mvn spring-boot:run \
       -Dspring.datasource.url="jdbc:h2:file:./data/restaurant_db;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE" \
-      -Dspring.jpa.hibernate.ddl-auto=create-drop \
+      -Dspring.jpa.hibernate.ddl-auto=create \
       -Dspring.sql.init.mode=always \
       -Dspring.jpa.defer-datasource-initialization=true \
       -Dserver.port=8082 &

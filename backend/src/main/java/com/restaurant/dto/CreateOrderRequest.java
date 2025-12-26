@@ -16,6 +16,9 @@ public class CreateOrderRequest {
     private String clientTelephone;
     private String clientEmail;
 
+    // Prix total calculé côté frontend
+    private Double prixTotal;
+
     public List<OrderItemDto> getItems() { return items; }
     public void setItems(List<OrderItemDto> items) { this.items = items; }
 
@@ -40,4 +43,7 @@ public class CreateOrderRequest {
     public void setClientTelephone(String clientTelephone) { this.clientTelephone = clientTelephone; }
     public String getClientEmail() { return clientEmail; }
     public void setClientEmail(String clientEmail) { this.clientEmail = clientEmail; }
+    
+    public Double getPrixTotal() { return prixTotal; }
+    public void setPrixTotal(Double prixTotal) { this.prixTotal = prixTotal; }
 } 

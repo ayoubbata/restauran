@@ -42,4 +42,9 @@ public class DeliveryWebSocketController {
     public static double[] getDriverLocation(Long driverId) {
         return driverLocations.get(driverId);
     }
+
+    // Méthode utilitaire pour récupérer toutes les positions des livreurs
+    public static ConcurrentHashMap<Long, double[]> getAllDriverLocations() {
+        return driverLocations;
+    }
 } 

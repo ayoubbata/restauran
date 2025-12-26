@@ -55,7 +55,10 @@ const CartPage: React.FC = () => {
   const [clientForm, setClientForm] = useState({ nom: '', prenom: '', telephone: '', email: '' });
   const [clientFormError, setClientFormError] = useState('');
 
-  const total = items.reduce((sum, item) => sum + item.prix * item.quantity, 0);
+  const SERVICE_FEE = 5;
+  const DELIVERY_FEE = 10;
+  const subtotal = items.reduce((sum, item) => sum + item.prix * item.quantity, 0);
+  const total = subtotal + SERVICE_FEE + DELIVERY_FEE;
 
   const handleClientFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setClientForm({ ...clientForm, [e.target.name]: e.target.value });
@@ -94,11 +97,28 @@ const CartPage: React.FC = () => {
     }
     try {
       const res = await axios.post('http://localhost:8082/api/orders', {
-        prixTotal: total,
-        prixService: 5,
-        prixLivraison: 10,
-        totalPayer: total + 5 + 10,
-        items: items.map(i => ({ menuItemId: parseInt(i.id, 10), quantity: i.quantity, specialInstructions: '' })),
+        prixTotal: subtotal,
+        prixService: SERVICE_FEE,
+        prixLivraison: DELIVERY_FEE,
+        totalPayer: total,
+        items: items.map(i => {
+          // Créer les instructions spéciales basées sur les options
+          const instructions = [];
+          if (i.options) {
+            if (i.options.cheese) instructions.push('Fromage en plus');
+            if (i.options.fries) instructions.push('Frites en plus');
+            if (i.options.onion) instructions.push('Extra oignon');
+            if (i.options.tomato) instructions.push('Extra tomate');
+            if (i.options.lettuce) instructions.push('Extra laitue');
+            if (i.options.gratin) instructions.push('Gratiné');
+            if (i.options.size) instructions.push(`Taille: ${i.options.size}`);
+          }
+          return {
+            menuItemId: i.menuItemId || parseInt(i.id, 10),
+            quantity: i.quantity,
+            specialInstructions: instructions.join(', ')
+          };
+        }),
         statut: 'EN_ATTENTE',
         adresse: address,
         latitude: coordinates?.lat,
@@ -307,20 +327,20 @@ const CartPage: React.FC = () => {
               <Typography variant="subtitle1" color="text.secondary">Détail du paiement</Typography>
               <Box display="flex" justifyContent="space-between" mt={1}>
                 <span>Prix de la commande :</span>
-                <span>{total.toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}</span>
+                <span>{subtotal.toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}</span>
               </Box>
               <Box display="flex" justifyContent="space-between">
                 <span>Prix de service :</span>
-                <span>5,00 MAD</span>
+                <span>{SERVICE_FEE.toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}</span>
               </Box>
               <Box display="flex" justifyContent="space-between">
                 <span>Prix de livraison :</span>
-                <span>10,00 MAD</span>
+                <span>{DELIVERY_FEE.toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}</span>
               </Box>
               <Divider sx={{ my: 1 }} />
               <Box display="flex" justifyContent="space-between" alignItems="center">
                 <Typography variant="h6" color="#1976d2" fontWeight={700}>Total à payer :</Typography>
-                <Typography variant="h5" color="#1976d2" fontWeight={700}>{(total + 5 + 10).toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}</Typography>
+                <Typography variant="h5" color="#1976d2" fontWeight={700}>{(total).toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}</Typography>
               </Box>
             </Box>
             <Divider sx={{ my: 2 }} />

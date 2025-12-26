@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Typography, Paper, Alert, Table, TableHead, TableRow, TableCell, TableBody, Button, Chip, ToggleButton, ToggleButtonGroup, TextField, Fade, Slide } from '@mui/material';
 import axios from 'axios';
+import { API_BASE_URL } from '../config/api';
 import { useAppSelector, useAppDispatch } from '../store/hooks';
 import { useSnackbar } from 'notistack';
 import { updateOrder } from '../store/realtimeSlice';
+import { websocketService } from '../services/websocketService';
 import LoadingSpinner from '../components/LoadingSpinner';
 
 interface OrderItem {
@@ -16,7 +18,9 @@ interface Order {
   statut: string;
   prixTotal: number;
   items: OrderItem[];
-  user: { nom: string };
+  user: { nom: string; prenom?: string };
+  clientNom?: string;
+  clientPrenom?: string;
 }
 
 const KitchenPage: React.FC = () => {
@@ -32,7 +36,8 @@ const KitchenPage: React.FC = () => {
 
   const fetchOrders = () => {
     if (!token) return;
-    axios.get('http://localhost:8080/api/orders/all', {
+    // Utiliser l'API consolidée du backend (port 8082)
+    axios.get(`${API_BASE_URL}/api/orders/all`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then(res => setOrders(res.data))
@@ -42,6 +47,25 @@ const KitchenPage: React.FC = () => {
 
   useEffect(() => {
     fetchOrders();
+    // Sync locale quand la livraison est marquée livrée
+    const onDelivered = (e: any) => {
+      const id = e?.detail?.orderId;
+      if (!id) return;
+      setOrders(prev => prev.map(o => o.id === id ? { ...o, statut: 'LIVREE' } : o));
+    };
+    window.addEventListener('order-delivered', onDelivered as any);
+    // Écouter aussi les messages backend
+    const unsub1 = websocketService.subscribe('order-status-change', (o: any) => {
+      if (o?.id) setOrders(prev => prev.map(x => x.id === o.id ? { ...x, statut: o.statut } : x));
+    });
+    const unsub2 = websocketService.subscribe('order-update', (o: any) => {
+      if (o?.id) setOrders(prev => prev.map(x => x.id === o.id ? { ...x, statut: o.statut } : x));
+    });
+    return () => {
+      window.removeEventListener('order-delivered', onDelivered as any);
+      unsub1?.();
+      unsub2?.();
+    };
   }, [token]);
 
   // Utiliser les données en temps réel si disponibles
@@ -54,7 +78,7 @@ const KitchenPage: React.FC = () => {
   const updateStatus = async (orderId: number, newStatus: string) => {
     if (!token) return;
     try {
-      await axios.put(`http://localhost:8080/api/orders/${orderId}/status`, `"${newStatus}"`, {
+      await axios.put(`${API_BASE_URL}/api/orders/${orderId}/status`, `"${newStatus}"`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       // Mettre à jour localement pour une réponse immédiate
@@ -86,32 +110,20 @@ const KitchenPage: React.FC = () => {
      order.items.some(item => item.menuItem.nom.toLowerCase().includes(search.toLowerCase())))
   );
 
+  const getClientName = (order: Order) => {
+    const fromClient = [order.clientNom, order.clientPrenom].filter(Boolean).join(' ').trim();
+    if (fromClient) return fromClient;
+    const fromUser = [order.user?.nom, order.user?.prenom].filter(Boolean).join(' ').trim();
+    return fromUser || order.user?.nom || '—';
+  };
+
   return (
     <Fade in={true} timeout={500}>
       <Box mt={8} mx="auto" maxWidth={1000}>
         <Typography variant="h4" mb={4} textAlign="center">👨‍🍳 Cuisine - Commandes</Typography>
         {loading && <LoadingSpinner message="Chargement des commandes..." />}
         {error && <Alert severity="error">{error}</Alert>}
-      <Box mb={2} display="flex" alignItems="center" gap={2}>
-        <ToggleButtonGroup
-          value={statusFilter}
-          exclusive
-          onChange={(_, v) => setStatusFilter(v)}
-          size="small"
-        >
-          <ToggleButton value="">Tous</ToggleButton>
-          <ToggleButton value="EN_ATTENTE">En attente</ToggleButton>
-          <ToggleButton value="EN_PREPARATION">En préparation</ToggleButton>
-          <ToggleButton value="PRETE">Prête</ToggleButton>
-          <ToggleButton value="TERMINEE">Terminée</ToggleButton>
-        </ToggleButtonGroup>
-        <TextField
-          size="small"
-          label="Recherche"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-        />
-      </Box>
+      {/* Filtres supprimés à la demande */}
       <Slide direction="up" in={!loading} timeout={300}>
         <Paper elevation={3} sx={{ borderRadius: 2 }}>
           <Table>
@@ -121,14 +133,14 @@ const KitchenPage: React.FC = () => {
                 <TableCell sx={{ color: 'white', fontWeight: 'bold' }}>📅 Date</TableCell>
                 <TableCell sx={{ color: 'white', fontWeight: 'bold' }}>🍽️ Plats</TableCell>
                 <TableCell sx={{ color: 'white', fontWeight: 'bold' }}>📊 Statut</TableCell>
-                <TableCell sx={{ color: 'white', fontWeight: 'bold' }}>⚡ Actions</TableCell>
+                {/* Colonne Actions supprimée */}
               </TableRow>
             </TableHead>
             <TableBody>
               {filteredOrders.map((order, index) => (
                 <Fade in={true} timeout={300 + index * 100} key={order.id}>
                   <TableRow hover sx={{ '&:hover': { backgroundColor: 'action.hover' } }}>
-                <TableCell>{order.user?.nom}</TableCell>
+                <TableCell>{getClientName(order)}</TableCell>
                 <TableCell>{order.createdAt ? new Date(order.createdAt).toLocaleString('fr-MA') : ''}</TableCell>
                 <TableCell>
                   {order.items.map((item, idx) => (
@@ -138,38 +150,7 @@ const KitchenPage: React.FC = () => {
                 <TableCell>
                   <Chip label={order.statut} color={getStatusColor(order.statut) as any} />
                 </TableCell>
-                <TableCell>
-                  {order.statut === 'EN_ATTENTE' && (
-                    <Button 
-                      variant="contained" 
-                      color="info" 
-                      onClick={() => updateStatus(order.id, 'EN_PREPARATION')}
-                      sx={{ borderRadius: 2, textTransform: 'none' }}
-                    >
-                      🚀 Commencer
-                    </Button>
-                  )}
-                  {order.statut === 'EN_PREPARATION' && (
-                    <Button 
-                      variant="contained" 
-                      color="success" 
-                      onClick={() => updateStatus(order.id, 'PRETE')}
-                      sx={{ borderRadius: 2, textTransform: 'none' }}
-                    >
-                      ✅ Prêt
-                    </Button>
-                  )}
-                  {order.statut === 'PRETE' && (
-                    <Button 
-                      variant="contained" 
-                      color="inherit" 
-                      onClick={() => updateStatus(order.id, 'TERMINEE')}
-                      sx={{ borderRadius: 2, textTransform: 'none' }}
-                    >
-                      🎉 Terminé
-                    </Button>
-                  )}
-                </TableCell>
+                {/* Colonne Actions supprimée */}
               </TableRow>
             </Fade>
           ))}

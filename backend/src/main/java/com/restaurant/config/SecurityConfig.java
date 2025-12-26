@@ -27,8 +27,10 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .csrf(csrf -> csrf.disable())
+            .cors(cors -> {})
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.POST, "/api/auth/**").permitAll()
                 .requestMatchers("/api/auth/**", "/api/geocode/**", "/api/menu/**").permitAll()
                 .requestMatchers(HttpMethod.PATCH, "/api/orders/*/status").hasAnyRole("LIVREUR", "CUISINE", "ADMIN")
                 .anyRequest().authenticated()

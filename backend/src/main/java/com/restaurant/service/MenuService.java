@@ -45,6 +45,7 @@ public class MenuService {
         existing.setDescription(item.getDescription());
         existing.setPrix(item.getPrix());
         existing.setImageUrl(item.getImageUrl());
+        existing.setType(item.getType());
         existing.setDisponible(item.getDisponible());
         existing.setCategory(item.getCategory());
         return menuItemRepository.save(existing);

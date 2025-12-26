@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Menu</title>
+</head>
+<body>
+    <h1>Test d'ajout de menu</h1>
+    <button onclick="addTestMenu()">Ajouter un menu de test</button>
+    <button onclick="checkLocalStorage()">Vérifier localStorage</button>
+    <button onclick="clearLocalStorage()">Vider localStorage</button>
+    
+    <div id="output"></div>
+
+    <script>
+        function addTestMenu() {
+            const testMenu = {
+                id: Date.now(),
+                nom: "Poulet rôti complet",
+                description: "poulet, frites, riz, sauces",
+                type: "Poulet rôti",
+                image: "/images/poulet-roti.jpg",
+                categories: [
+                    { name: "Unique", price: 150 }
+                ],
+                supplements: [
+                    { name: "extra sauce bechamel", price: 3, image: "/images/sauce-bechamel.jpg" }
+                ],
+                source: "dynamic"
+            };
+
+            // Récupérer les menus existants
+            let existingMenus = JSON.parse(localStorage.getItem('menuItems') || '[]');
+            
+            // Ajouter le nouveau menu
+            existingMenus.push(testMenu);
+            
+            // Sauvegarder dans localStorage
+            localStorage.setItem('menuItems', JSON.stringify(existingMenus));
+            
+            document.getElementById('output').innerHTML = '<p style="color: green;">Menu ajouté avec succès !</p>';
+        }
+
+        function checkLocalStorage() {
+            const menus = JSON.parse(localStorage.getItem('menuItems') || '[]');
+            document.getElementById('output').innerHTML = '<pre>' + JSON.stringify(menus, null, 2) + '</pre>';
+        }
+
+        function clearLocalStorage() {
+            localStorage.removeItem('menuItems');
+            document.getElementById('output').innerHTML = '<p style="color: red;">localStorage vidé !</p>';
+        }
+    </script>
+</body>
+</html> 

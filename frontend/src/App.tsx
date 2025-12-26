@@ -28,13 +28,14 @@ const App: React.FC = () => {
   // Initialiser les WebSockets
   useWebSocket();
   const { user } = useAppSelector(state => state.auth);
+  const publicUrl = process.env.PUBLIC_URL || '';
 
   return (
     <DeliveryProvider>
       <div
         style={{
           minHeight: '100vh',
-          backgroundImage: "url('/images/restaurant.jpg')",
+          backgroundImage: `url(${publicUrl}/images/restaurant.jpg)`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',

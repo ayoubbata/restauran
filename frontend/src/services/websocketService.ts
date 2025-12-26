@@ -1,61 +1,47 @@
-import io from 'socket.io-client';
+import { Client as StompClient, IMessage } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
 
 class WebSocketService {
-  private socket: any = null;
+  private stomp: StompClient | null = null;
   private listeners: Map<string, Function[]> = new Map();
 
   connect(token: string) {
-    if (this.socket) {
-      this.socket.disconnect();
+    if (this.stomp) {
+      this.stomp.deactivate();
+      this.stomp = null;
     }
 
-    this.socket = io('http://localhost:8082', {
-      auth: {
-        token: token
+    this.stomp = new StompClient({
+      webSocketFactory: () => new SockJS('http://localhost:8082/ws'),
+      connectHeaders: { Authorization: `Bearer ${token}` },
+      reconnectDelay: 3000,
+      debug: () => {},
+      onConnect: () => {
+        // Souscriptions STOMP
+        this.stomp!.subscribe('/topic/delivery-location', (msg: IMessage) => {
+          try { this.notifyListeners('delivery-location', JSON.parse(msg.body)); } catch {}
+        });
+        this.stomp!.subscribe('/topic/deliveries', (msg: IMessage) => {
+          try { this.notifyListeners('delivery-update', JSON.parse(msg.body)); } catch {}
+        });
+        this.stomp!.subscribe('/topic/orders', (msg: IMessage) => {
+          try { this.notifyListeners('order-update', JSON.parse(msg.body)); } catch {}
+        });
+        this.stomp!.subscribe('/topic/orders/status', (msg: IMessage) => {
+          try { this.notifyListeners('order-status-change', JSON.parse(msg.body)); } catch {}
+        });
       },
-      transports: ['websocket', 'polling']
+      onStompError: f => console.error('STOMP error', f.headers['message'] || f.body),
+      onWebSocketError: e => console.error('WS error', e),
     });
 
-    this.socket.on('connect', () => {
-      console.log('WebSocket connected');
-    });
-
-    this.socket.on('disconnect', () => {
-      console.log('WebSocket disconnected');
-    });
-
-    this.socket.on('error', (error: any) => {
-      console.error('WebSocket error:', error);
-    });
-
-    // Écouter les événements de commandes
-    this.socket.on('order-update', (order: any) => {
-      this.notifyListeners('order-update', order);
-    });
-
-    this.socket.on('new-order', (order: any) => {
-      this.notifyListeners('new-order', order);
-    });
-
-    this.socket.on('order-status-change', (order: any) => {
-      this.notifyListeners('order-status-change', order);
-    });
-
-    // Écouter les événements de livraison
-    this.socket.on('delivery-update', (delivery: any) => {
-      this.notifyListeners('delivery-update', delivery);
-    });
-
-    // Écouter les événements de cuisine
-    this.socket.on('kitchen-update', (order: any) => {
-      this.notifyListeners('kitchen-update', order);
-    });
+    this.stomp.activate();
   }
 
   disconnect() {
-    if (this.socket) {
-      this.socket.disconnect();
-      this.socket = null;
+    if (this.stomp) {
+      this.stomp.deactivate();
+      this.stomp = null;
     }
   }
 
@@ -86,20 +72,20 @@ class WebSocketService {
 
   // Méthodes pour émettre des événements (si nécessaire)
   emitOrderStatusUpdate(orderId: number, status: string) {
-    if (this.socket) {
-      this.socket.emit('update-order-status', { orderId, status });
+    if (this.stomp && this.stomp.connected) {
+      this.stomp.publish({ destination: '/app/order/status', body: JSON.stringify({ orderId, status }) });
     }
   }
 
   emitDeliveryStatusUpdate(deliveryId: number, status: string) {
-    if (this.socket) {
-      this.socket.emit('update-delivery-status', { deliveryId, status });
+    if (this.stomp && this.stomp.connected) {
+      this.stomp.publish({ destination: '/app/delivery/status', body: JSON.stringify({ deliveryId, status }) });
     }
   }
 
-  emitDeliveryLocation(location: { latitude: number; longitude: number }) {
-    if (this.socket) {
-      this.socket.emit('delivery-location', location);
+  emitDeliveryLocation(location: { driverId: number; latitude: number; longitude: number }) {
+    if (this.stomp && this.stomp.connected) {
+      this.stomp.publish({ destination: '/app/delivery/location', body: JSON.stringify(location) });
     }
   }
 }
